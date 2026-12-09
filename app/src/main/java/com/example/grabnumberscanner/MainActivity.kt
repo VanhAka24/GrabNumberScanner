@@ -1,20 +1,27 @@
 package com.example.grabnumberscanner
 
 import android.Manifest
-import android.content.Context
 import android.content.pm.PackageManager
+import android.content.res.ColorStateList
+import android.content.res.Configuration
+import android.graphics.Outline
+import android.graphics.Typeface
 import android.graphics.drawable.GradientDrawable
 import android.os.Bundle
 import android.text.TextUtils
 import android.view.Gravity
 import android.view.View
-import android.view.ViewGroup
+import android.view.ViewOutlineProvider
+import android.widget.CompoundButton
+import android.widget.FrameLayout
 import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.TextView
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
+import androidx.appcompat.app.AppCompatDelegate
+import androidx.appcompat.widget.SwitchCompat
 import androidx.camera.core.Camera
 import androidx.camera.core.CameraSelector
 import androidx.camera.core.ImageAnalysis
@@ -23,173 +30,25 @@ import androidx.camera.lifecycle.ProcessCameraProvider
 import androidx.camera.view.PreviewView
 import androidx.core.content.ContextCompat
 import androidx.core.view.ViewCompat
+import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 import java.util.concurrent.ExecutorService
 import java.util.concurrent.Executors
 
-enum class AppLanguage(val code: String, val displayName: String, val flag: String) {
-    VI("vi", "Tiếng Việt", "🇻🇳"),
-    EN("en", "English", "🇺🇸"),
-    ZH("zh", "中文", "🇨🇳"),
-    RU("ru", "Русский", "🇷🇺"),
-    FR("fr", "Français", "🇫🇷"),
-    KO("ko", "한국어", "🇰🇷"),
-    JA("ja", "日本語", "🇯🇵")
-}
-
-object LocaleStrings {
-    fun get(lang: AppLanguage, key: String, vararg args: Any): String {
-        val map = when (lang) {
-            AppLanguage.VI -> mapOf(
-                "app_title" to "Grab Number Scanner",
-                "no_number" to "Chưa nhận diện số",
-                "init_cam" to "Đang khởi tạo camera...",
-                "scan_cont" to "Đang quét liên tục...",
-                "paused" to "Đã tạm dừng.",
-                "ready" to "Sẵn sàng quét số...",
-                "searching" to "Đang tìm số điện thoại...",
-                "found" to "Đã thấy %s — xác nhận %d/2",
-                "opening" to "Đang mở cuộc gọi...",
-                "already_opened" to "Đã nhận diện: %s (chạm 📞 để gọi lại)",
-                "note" to "Hướng camera vào số để tự động gọi",
-                "permission_needed" to "Cần cấp quyền camera để quét số.",
-                "cannot_start_cam" to "Không khởi động được camera: %s",
-                "ocr_failed" to "Không đọc được chữ. Hãy giữ camera ổn định.",
-                "dialer_not_found" to "Không tìm thấy ứng dụng gọi điện.",
-                "dialog_title" to "🌐 Chọn ngôn ngữ",
-                "dialog_cancel" to "Hủy"
-            )
-            AppLanguage.EN -> mapOf(
-                "app_title" to "Grab Number Scanner",
-                "no_number" to "No number detected",
-                "init_cam" to "Initializing camera...",
-                "scan_cont" to "Scanning continuously...",
-                "paused" to "Paused.",
-                "ready" to "Ready to scan...",
-                "searching" to "Looking for phone number...",
-                "found" to "Found %s — confirming %d/2",
-                "opening" to "Opening dialer...",
-                "already_opened" to "Detected: %s (tap 📞 to call again)",
-                "note" to "Point camera at number to auto-call",
-                "permission_needed" to "Camera permission required.",
-                "cannot_start_cam" to "Failed to start camera: %s",
-                "ocr_failed" to "Cannot read text. Hold camera steady.",
-                "dialer_not_found" to "No dialer app found.",
-                "dialog_title" to "🌐 Select Language",
-                "dialog_cancel" to "Cancel"
-            )
-            AppLanguage.ZH -> mapOf(
-                "app_title" to "Grab号码扫描器",
-                "no_number" to "未检测到号码",
-                "init_cam" to "正在初始化相机...",
-                "scan_cont" to "正在连续扫描...",
-                "paused" to "已暂停。",
-                "ready" to "准备扫描号码...",
-                "searching" to "正在查找电话号码...",
-                "found" to "已发现 %s — 确认中 %d/2",
-                "opening" to "正在打开拨号盘...",
-                "already_opened" to "已识别: %s (点击 📞 重新拨打)",
-                "note" to "对准号码即可自动拨打",
-                "permission_needed" to "需要相机权限以扫描号码。",
-                "cannot_start_cam" to "无法启动相机: %s",
-                "ocr_failed" to "无法识别文字，请保持相机稳定。",
-                "dialer_not_found" to "未找到拨号应用。",
-                "dialog_title" to "🌐 选择语言",
-                "dialog_cancel" to "取消"
-            )
-            AppLanguage.RU -> mapOf(
-                "app_title" to "Сканер номеров Grab",
-                "no_number" to "Номер не найден",
-                "init_cam" to "Инициализация камеры...",
-                "scan_cont" to "Непрерывное сканирование...",
-                "paused" to "Пауза.",
-                "ready" to "Готов к сканированию...",
-                "searching" to "Поиск номера телефона...",
-                "found" to "Найден %s — подтверждение %d/2",
-                "opening" to "Открытие звонка...",
-                "already_opened" to "Распознан: %s (нажмите 📞 для звонка)",
-                "note" to "Наведите камеру на номер для звонка",
-                "permission_needed" to "Требуется разрешение на камеру.",
-                "cannot_start_cam" to "Не удалось запустить камеру: %s",
-                "ocr_failed" to "Не удается прочесть текст. Держите камеру неподвижно.",
-                "dialer_not_found" to "Приложение для звонков не найдено.",
-                "dialog_title" to "🌐 Выберите язык",
-                "dialog_cancel" to "Отмена"
-            )
-            AppLanguage.FR -> mapOf(
-                "app_title" to "Scanner de numéros Grab",
-                "no_number" to "Aucun numéro",
-                "init_cam" to "Initialisation de la caméra...",
-                "scan_cont" to "Scan en continu...",
-                "paused" to "En pause.",
-                "ready" to "Prêt à scanner...",
-                "searching" to "Recherche de numéro...",
-                "found" to "Trouvé %s — confirmation %d/2",
-                "opening" to "Ouverture de l'appel...",
-                "already_opened" to "Détecté: %s (appuyez sur 📞 pour rappeler)",
-                "note" to "Pointez la caméra sur le numéro pour appeler",
-                "permission_needed" to "Autorisation de la caméra requise.",
-                "cannot_start_cam" to "Échec du démarrage de la caméra: %s",
-                "ocr_failed" to "Impossible de lire le texte. Gardez la caméra stable.",
-                "dialer_not_found" to "Aucune application d'appel trouvée.",
-                "dialog_title" to "🌐 Choisir la langue",
-                "dialog_cancel" to "Annuler"
-            )
-            AppLanguage.KO -> mapOf(
-                "app_title" to "Grab 번호 스캐너",
-                "no_number" to "번호 미감지",
-                "init_cam" to "카메라 초기화 중...",
-                "scan_cont" to "연속 스캔 중...",
-                "paused" to "일시 중지됨.",
-                "ready" to "스캔 준비 완료...",
-                "searching" to "전화번호 찾는 중...",
-                "found" to "%s 발견 — 확인 중 %d/2",
-                "opening" to "통화 화면 여는 중...",
-                "already_opened" to "인식됨: %s (다시 걸려면 📞 터치)",
-                "note" to "번호에 카메라를 비추면 자동 연결",
-                "permission_needed" to "카메라 권한이 필요합니다.",
-                "cannot_start_cam" to "카메라를 시작할 수 없습니다: %s",
-                "ocr_failed" to "글자를 읽을 수 없습니다. 카메라를 고정해 주세요.",
-                "dialer_not_found" to "전화 앱을 찾을 수 없습니다.",
-                "dialog_title" to "🌐 언어 선택",
-                "dialog_cancel" to "취소"
-            )
-            AppLanguage.JA -> mapOf(
-                "app_title" to "Grab番号スキャナー",
-                "no_number" to "番号未検出",
-                "init_cam" to "カメラ初期化中...",
-                "scan_cont" to "スキャン中...",
-                "paused" to "一時停止中。",
-                "ready" to "スキャン準備完了...",
-                "searching" to "電話番号を探しています...",
-                "found" to "%s を検出 — 確認中 %d/2",
-                "opening" to "発信画面を開いています...",
-                "already_opened" to "検出: %s (📞で再発信)",
-                "note" to "番号にカメラを向けると自動発信",
-                "permission_needed" to "カメラの権限が必要です。",
-                "cannot_start_cam" to "カメラを起動できません: %s",
-                "ocr_failed" to "文字を読み取れません。カメラを静止させてください。",
-                "dialer_not_found" to "通話アプリが見つかりません。",
-                "dialog_title" to "🌐 言語を選択",
-                "dialog_cancel" to "キャンセル"
-            )
-        }
-        val template = map[key] ?: key
-        return if (args.isNotEmpty()) {
-            try { String.format(template, *args) } catch (_: Exception) { template }
-        } else template
-    }
-}
-
 class MainActivity : AppCompatActivity() {
     private lateinit var titleView: TextView
     private lateinit var langButton: TextView
+    private lateinit var themeSwitch: SwitchCompat
     private lateinit var previewView: PreviewView
+    private lateinit var rootView: LinearLayout
+    private lateinit var moonView: ImageView
+    private lateinit var cameraBox: FrameLayout
+    private lateinit var frameView: View
     private lateinit var statusText: TextView
     private lateinit var numberText: TextView
-    private lateinit var callButton: ImageView
-    private lateinit var scanButton: ImageView
-    private lateinit var flashButton: ImageView
+    private lateinit var callButton: TextView
+    private lateinit var scanButton: TextView
+    private lateinit var flashButton: TextView
     private lateinit var noteText: TextView
 
     private lateinit var analyzerExecutor: ExecutorService
@@ -207,16 +66,21 @@ class MainActivity : AppCompatActivity() {
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
+        AppCompatDelegate.setDefaultNightMode(Prefs.themeMode(this))
         super.onCreate(savedInstanceState)
-        loadSavedLanguage()
+        currentLanguage = Prefs.language(this)
+        savedInstanceState?.let {
+            currentDetectedNumber = it.getString(STATE_NUMBER)
+            scanning = it.getBoolean(STATE_SCANNING, true)
+            isFlashOn = it.getBoolean(STATE_FLASH, false)
+        }
         analyzerExecutor = Executors.newSingleThreadExecutor()
         detector = PhoneNumberDetector(
             context = this,
             onNumberFound = { number ->
                 runOnUiThread {
                     currentDetectedNumber = number
-                    numberText.text = number
-                    callButton.visibility = View.VISIBLE
+                    showNumber()
                     statusText.text = getStringRes("opening")
                 }
             },
@@ -231,144 +95,202 @@ class MainActivity : AppCompatActivity() {
         ensureCameraPermission()
     }
 
-    private fun loadSavedLanguage() {
-        val prefs = getSharedPreferences("app_settings", Context.MODE_PRIVATE)
-        val code = prefs.getString("selected_language", "vi") ?: "vi"
-        currentLanguage = AppLanguage.values().firstOrNull { it.code == code } ?: AppLanguage.VI
+    override fun onSaveInstanceState(outState: Bundle) {
+        super.onSaveInstanceState(outState)
+        outState.putString(STATE_NUMBER, currentDetectedNumber)
+        outState.putBoolean(STATE_SCANNING, scanning)
+        outState.putBoolean(STATE_FLASH, isFlashOn)
     }
 
-    private fun saveLanguage(lang: AppLanguage) {
-        val prefs = getSharedPreferences("app_settings", Context.MODE_PRIVATE)
-        prefs.edit().putString("selected_language", lang.code).apply()
-        currentLanguage = lang
-        applyLanguage()
+    private val themeListener = CompoundButton.OnCheckedChangeListener { _, dark ->
+        Prefs.setDark(this, dark)
+        AppCompatDelegate.setDefaultNightMode(Prefs.themeMode(this))
+    }
+
+    /** The activity is not recreated on a day/night change, so the camera keeps running. */
+    override fun onConfigurationChanged(newConfig: Configuration) {
+        super.onConfigurationChanged(newConfig)
+        if (::rootView.isInitialized) applyTheme()
+    }
+
+    private fun applyTheme() {
+        val night = isNightNow()
+        window.statusBarColor = color(R.color.bg)
+        window.navigationBarColor = color(R.color.bg)
+        WindowCompat.getInsetsController(window, rootView).apply {
+            isAppearanceLightStatusBars = !night
+            isAppearanceLightNavigationBars = !night
+        }
+        rootView.setBackgroundColor(color(R.color.bg))
+        titleView.setTextColor(color(R.color.text))
+        moonView.setImageResource(if (night) R.drawable.ic_moon else R.drawable.ic_sun)
+        themeSwitch.setOnCheckedChangeListener(null)
+        themeSwitch.isChecked = night
+        themeSwitch.setOnCheckedChangeListener(themeListener)
+        val accent = color(R.color.accent)
+        val off = color(R.color.muted)
+        val states = arrayOf(intArrayOf(android.R.attr.state_checked), intArrayOf())
+        themeSwitch.thumbTintList = ColorStateList(states, intArrayOf(accent, off))
+        themeSwitch.trackTintList = ColorStateList(states, intArrayOf(color(R.color.outline), color(R.color.outline)))
+        langButton.background = pill(color(R.color.surface), color(R.color.outline), 18)
+        langButton.setTextColor(color(R.color.text))
+        cameraBox.background = pill(color(R.color.surface), null, 20)
+        frameView.background = GradientDrawable().apply {
+            shape = GradientDrawable.RECTANGLE
+            cornerRadius = dp(14).toFloat()
+            setStroke(dp(3), accent)
+        }
+        statusText.setTextColor(color(R.color.muted))
+        noteText.setTextColor(color(R.color.muted))
+        showNumber()
+        updateScanButtonVisual()
+        updateFlashButtonVisual()
     }
 
     private fun getStringRes(key: String, vararg args: Any): String {
         return LocaleStrings.get(currentLanguage, key, *args)
     }
 
+    private fun color(id: Int) = ContextCompat.getColor(this, id)
+
+    private fun pill(fill: Int, stroke: Int?, radiusDp: Int) = GradientDrawable().apply {
+        shape = GradientDrawable.RECTANGLE
+        cornerRadius = dp(radiusDp).toFloat()
+        setColor(fill)
+        if (stroke != null) setStroke(dp(1), stroke)
+    }
+
     private fun buildUi() {
         val root = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
+            setBackgroundColor(color(R.color.bg))
             setPadding(dp(16), dp(44), dp(16), dp(16))
-            setBackgroundColor(0xFF101820.toInt())
         }
 
-        // Tự động co giãn theo thanh trạng thái (giờ, pin) và thanh điều hướng
+        // Keep content clear of the status and navigation bars.
         ViewCompat.setOnApplyWindowInsetsListener(root) { view, insets ->
-            val systemBars = insets.getInsets(WindowInsetsCompat.Type.systemBars())
-            view.setPadding(
-                dp(16),
-                maxOf(systemBars.top + dp(10), dp(42)),
-                dp(16),
-                maxOf(systemBars.bottom + dp(8), dp(16))
-            )
+            val bars = insets.getInsets(WindowInsetsCompat.Type.systemBars())
+            view.setPadding(dp(16), bars.top + dp(8), dp(16), bars.bottom + dp(16))
             insets
         }
 
-        // Top Bar: Tiêu đề + Nút chuyển ngôn ngữ
+        // Top bar: title, dark switch, language.
         val topBar = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
         }
-
         titleView = TextView(this).apply {
             textSize = 20f
-            setTextColor(0xFFFFFFFF.toInt())
-            gravity = Gravity.START or Gravity.CENTER_VERTICAL
+            typeface = Typeface.DEFAULT_BOLD
+            setTextColor(color(R.color.text))
+            maxLines = 1
+            ellipsize = TextUtils.TruncateAt.END
         }
-        topBar.addView(titleView, LinearLayout.LayoutParams(0, dp(44), 1f))
+        topBar.addView(titleView, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
+
+        moonView = ImageView(this)
+        topBar.addView(moonView, LinearLayout.LayoutParams(dp(20), dp(20)))
+
+        themeSwitch = SwitchCompat(this).apply {
+            isChecked = isNightNow()
+            contentDescription = getStringRes("theme_dark")
+            setOnCheckedChangeListener(themeListener)
+        }
+        topBar.addView(themeSwitch, LinearLayout.LayoutParams(
+            LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT
+        ).apply { marginStart = dp(6) })
 
         langButton = TextView(this).apply {
-            textSize = 13f
-            setTextColor(0xFFFFFFFF.toInt())
+            textSize = 14f
+            typeface = Typeface.DEFAULT_BOLD
+            setTextColor(color(R.color.text))
             gravity = Gravity.CENTER
-            includeFontPadding = false
-            val bg = GradientDrawable().apply {
-                setColor(0xFF263238.toInt())
-                cornerRadius = dp(16).toFloat()
-                setStroke(dp(1), 0xFF607D8B.toInt())
-            }
-            background = bg
-            setPadding(dp(14), dp(6), dp(14), dp(6))
+            background = pill(color(R.color.surface), color(R.color.outline), 18)
+            setPadding(dp(14), 0, dp(14), 0)
             isClickable = true
             isFocusable = true
             setOnClickListener { showLanguageDialog() }
         }
-        topBar.addView(langButton, LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, dp(36)))
+        topBar.addView(langButton, LinearLayout.LayoutParams(
+            LinearLayout.LayoutParams.WRAP_CONTENT, dp(36)
+        ).apply { marginStart = dp(12) })
 
-        root.addView(topBar, LinearLayout.LayoutParams(-1, dp(46)))
+        root.addView(topBar, LinearLayout.LayoutParams(-1, dp(48)))
 
-        // Camera Preview
+        // Camera with a fixed aiming frame.
+        cameraBox = FrameLayout(this).apply {
+            background = pill(color(R.color.surface), null, 20)
+            clipToOutline = true
+            outlineProvider = object : ViewOutlineProvider() {
+                override fun getOutline(view: View, outline: Outline) {
+                    outline.setRoundRect(0, 0, view.width, view.height, dp(20).toFloat())
+                }
+            }
+        }
         previewView = PreviewView(this).apply {
             scaleType = PreviewView.ScaleType.FILL_CENTER
         }
-        root.addView(previewView, LinearLayout.LayoutParams(-1, 0, 1f).apply {
-            topMargin = dp(8)
-            bottomMargin = dp(8)
+        cameraBox.addView(previewView, FrameLayout.LayoutParams(-1, -1))
+
+        frameView = View(this).apply {
+            background = GradientDrawable().apply {
+                shape = GradientDrawable.RECTANGLE
+                cornerRadius = dp(14).toFloat()
+                setStroke(dp(3), color(R.color.accent))
+            }
+        }
+        cameraBox.addView(frameView, FrameLayout.LayoutParams(-1, dp(110), Gravity.CENTER).apply {
+            marginStart = dp(28)
+            marginEnd = dp(28)
         })
 
-        // Vùng hiển thị số và nút gọi hình chữ nhật bo góc
-        val numberAndCallRow = LinearLayout(this).apply {
-            orientation = LinearLayout.HORIZONTAL
-            gravity = Gravity.CENTER_VERTICAL
-            setPadding(dp(8), dp(4), dp(8), dp(4))
-        }
+        root.addView(cameraBox, LinearLayout.LayoutParams(-1, 0, 1f).apply {
+            topMargin = dp(8)
+        })
 
+        // Detected number and status.
         numberText = TextView(this).apply {
-            textSize = 21f
-            setTextColor(0xFF66E39A.toInt())
+            textSize = 32f
+            typeface = Typeface.DEFAULT_BOLD
+            setTextColor(color(R.color.text))
             gravity = Gravity.CENTER
             maxLines = 1
             ellipsize = TextUtils.TruncateAt.END
-            setOnClickListener {
-                currentDetectedNumber?.let { num -> detector.openDialer(num) }
-            }
+            setOnClickListener { dialCurrent() }
         }
-        numberAndCallRow.addView(numberText, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
-
-        // Nút gọi điện hình chữ nhật bo góc màu xanh tươi - icon điện thoại màu TRẮNG tinh
-        callButton = ImageView(this).apply {
-            setImageResource(R.drawable.ic_call_white)
-            scaleType = ImageView.ScaleType.CENTER_INSIDE
-            isClickable = true
-            isFocusable = true
-            visibility = View.INVISIBLE
-            val callBg = GradientDrawable().apply {
-                shape = GradientDrawable.RECTANGLE
-                cornerRadius = dp(14).toFloat()
-                colors = intArrayOf(0xFF4CD964.toInt(), 0xFF28CD41.toInt())
-                gradientType = GradientDrawable.LINEAR_GRADIENT
-            }
-            background = callBg
-            setOnClickListener {
-                currentDetectedNumber?.let { num -> detector.openDialer(num) }
-            }
-        }
-        numberAndCallRow.addView(callButton, LinearLayout.LayoutParams(dp(62), dp(50)).apply {
-            marginStart = dp(10)
+        root.addView(numberText, LinearLayout.LayoutParams(-1, dp(64)).apply {
+            topMargin = dp(8)
         })
 
-        root.addView(numberAndCallRow, LinearLayout.LayoutParams(-1, dp(60)))
-
-        // Trạng thái quét
         statusText = TextView(this).apply {
-            textSize = 13.5f
+            textSize = 15f
             gravity = Gravity.CENTER
-            setTextColor(0xFFCFD8DC.toInt())
+            setTextColor(color(R.color.muted))
+            maxLines = 2
         }
-        root.addView(statusText, LinearLayout.LayoutParams(-1, dp(34)))
+        root.addView(statusText, LinearLayout.LayoutParams(-1, dp(44)))
 
-        // Hàng nút điều khiển cùng hàng (Nút Pause/Tiếp tục và Nút Flash) - Vector sắc nét, căn giữa tuyệt đối
-        val buttonRow = LinearLayout(this).apply {
+        // Main action: call.
+        callButton = TextView(this).apply {
+            textSize = 20f
+            typeface = Typeface.DEFAULT_BOLD
+            gravity = Gravity.CENTER
+            isClickable = true
+            isFocusable = true
+            setOnClickListener { dialCurrent() }
+        }
+        root.addView(callButton, LinearLayout.LayoutParams(-1, dp(60)).apply {
+            topMargin = dp(4)
+        })
+
+        // Secondary actions.
+        val row = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
-            gravity = Gravity.CENTER
         }
-
-        // Nút Dừng/Quét (2 gạch dọc trắng trên nền đỏ, không có ô viền vàng)
-        scanButton = ImageView(this).apply {
-            scaleType = ImageView.ScaleType.CENTER_INSIDE
+        scanButton = TextView(this).apply {
+            textSize = 16f
+            typeface = Typeface.DEFAULT_BOLD
+            gravity = Gravity.CENTER
             isClickable = true
             isFocusable = true
             setOnClickListener {
@@ -386,52 +308,68 @@ class MainActivity : AppCompatActivity() {
                 }
             }
         }
-        buttonRow.addView(scanButton, LinearLayout.LayoutParams(dp(72), dp(50)).apply {
-            marginEnd = dp(16)
-        })
+        row.addView(scanButton, LinearLayout.LayoutParams(0, dp(52), 1f).apply { marginEnd = dp(6) })
 
-        // Nút Flash cùng hàng
-        flashButton = ImageView(this).apply {
-            scaleType = ImageView.ScaleType.CENTER_INSIDE
+        flashButton = TextView(this).apply {
+            textSize = 16f
+            typeface = Typeface.DEFAULT_BOLD
+            gravity = Gravity.CENTER
             isClickable = true
             isFocusable = true
-            setOnClickListener {
-                toggleFlash()
-            }
+            setOnClickListener { toggleFlash() }
         }
-        buttonRow.addView(flashButton, LinearLayout.LayoutParams(dp(72), dp(50)).apply {
-            marginStart = dp(16)
-        })
+        row.addView(flashButton, LinearLayout.LayoutParams(0, dp(52), 1f).apply { marginStart = dp(6) })
 
-        root.addView(buttonRow, LinearLayout.LayoutParams(-1, dp(62)).apply {
-            topMargin = dp(4)
-        })
+        root.addView(row, LinearLayout.LayoutParams(-1, dp(52)).apply { topMargin = dp(12) })
 
-        // Dòng chú thích ngắn gọn súc tích ở dưới cùng
         noteText = TextView(this).apply {
-            textSize = 12f
+            textSize = 13f
             gravity = Gravity.CENTER
-            setTextColor(0xFF90A4AE.toInt())
+            setTextColor(color(R.color.muted))
         }
-        root.addView(noteText, LinearLayout.LayoutParams(-1, dp(30)))
+        root.addView(noteText, LinearLayout.LayoutParams(-1, dp(32)).apply { topMargin = dp(4) })
 
         setContentView(root)
+        rootView = root
 
-        // Cập nhật giao diện sau khi tất cả views đã được khởi tạo an toàn
+        showNumber()
         updateScanButtonVisual()
         updateFlashButtonVisual()
+        applyTheme()
         applyLanguage()
+    }
+
+    private fun isNightNow(): Boolean =
+        (resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK) == Configuration.UI_MODE_NIGHT_YES
+
+    private fun dialCurrent() {
+        currentDetectedNumber?.let { detector.openDialer(it) }
+    }
+
+    /** Shows the number if there is one, and enables the call button only then. */
+    private fun showNumber() {
+        val number = currentDetectedNumber
+        numberText.text = number ?: getStringRes("no_number")
+        numberText.setTextColor(color(if (number != null) R.color.text else R.color.muted))
+        val enabled = number != null
+        callButton.isEnabled = enabled
+        callButton.background = pill(
+            color(if (enabled) R.color.accent else R.color.disabled), null, 16
+        )
+        callButton.setTextColor(color(if (enabled) R.color.on_accent else R.color.on_disabled))
     }
 
     private fun showLanguageDialog() {
         val languages = AppLanguage.values()
-        val items = languages.map { "${it.flag}  ${it.displayName}" }.toTypedArray()
+        val items = languages.map { it.displayName }.toTypedArray()
         val currentIndex = languages.indexOf(currentLanguage)
 
         AlertDialog.Builder(this)
             .setTitle(getStringRes("dialog_title"))
             .setSingleChoiceItems(items, currentIndex) { dialog, which ->
-                saveLanguage(languages[which])
+                currentLanguage = languages[which]
+                Prefs.setLanguage(this, currentLanguage)
+                applyLanguage()
                 dialog.dismiss()
             }
             .setNegativeButton(getStringRes("dialog_cancel"), null)
@@ -439,16 +377,14 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun applyLanguage() {
-        if (!::titleView.isInitialized || !::langButton.isInitialized ||
-            !::noteText.isInitialized || !::numberText.isInitialized || !::statusText.isInitialized) {
-            return
-        }
         titleView.text = getStringRes("app_title")
-        langButton.text = "${currentLanguage.flag} ${currentLanguage.code.uppercase()}"
+        langButton.text = currentLanguage.code.uppercase()
+        themeSwitch.contentDescription = getStringRes("theme_dark")
         noteText.text = getStringRes("note")
-        if (currentDetectedNumber == null) {
-            numberText.text = getStringRes("no_number")
-        }
+        callButton.text = getStringRes("call")
+        showNumber()
+        updateScanButtonVisual()
+        updateFlashButtonVisual()
         statusText.text = if (scanning) {
             if (currentDetectedNumber != null) {
                 getStringRes("already_opened", currentDetectedNumber ?: "")
@@ -460,42 +396,24 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
+    private fun styleSecondary(button: TextView, active: Boolean) {
+        val accent = color(R.color.accent)
+        button.background = pill(
+            color(R.color.surface), if (active) accent else color(R.color.outline), 14
+        )
+        button.setTextColor(if (active) accent else color(R.color.text))
+    }
+
     private fun updateScanButtonVisual() {
         if (!::scanButton.isInitialized) return
-        val bg = GradientDrawable().apply {
-            shape = GradientDrawable.RECTANGLE
-            cornerRadius = dp(14).toFloat()
-            if (scanning) {
-                // Đang quét -> Nền ĐỎ (Ảnh 2)
-                colors = intArrayOf(0xFFEF5350.toInt(), 0xFFD32F2F.toInt())
-                gradientType = GradientDrawable.LINEAR_GRADIENT
-            } else {
-                // Đang tạm dừng -> Nền XANH LÁ (Ảnh 3)
-                colors = intArrayOf(0xFF4CD964.toInt(), 0xFF28CD41.toInt())
-                gradientType = GradientDrawable.LINEAR_GRADIENT
-            }
-        }
-        scanButton.background = bg
-        scanButton.setImageResource(if (scanning) R.drawable.ic_pause_white else R.drawable.ic_play_white)
+        styleSecondary(scanButton, !scanning)
+        scanButton.text = getStringRes(if (scanning) "pause" else "resume")
     }
 
     private fun updateFlashButtonVisual() {
         if (!::flashButton.isInitialized) return
-        val bg = GradientDrawable().apply {
-            shape = GradientDrawable.RECTANGLE
-            cornerRadius = dp(14).toFloat()
-            if (isFlashOn) {
-                // Bật Flash -> Màu VÀNG TIA SÉT (Ảnh 4)
-                colors = intArrayOf(0xFFFFEE58.toInt(), 0xFFFFC107.toInt())
-                gradientType = GradientDrawable.LINEAR_GRADIENT
-            } else {
-                // Tắt Flash -> Nền xám đậm bo góc
-                setColor(0xFF263238.toInt())
-                setStroke(dp(1), 0xFF455A64.toInt())
-            }
-        }
-        flashButton.background = bg
-        flashButton.setImageResource(if (isFlashOn) R.drawable.ic_flash_on else R.drawable.ic_flash_off)
+        styleSecondary(flashButton, isFlashOn)
+        flashButton.text = getStringRes(if (isFlashOn) "flash_on" else "flash_off")
     }
 
     private fun toggleFlash() {
@@ -560,19 +478,6 @@ class MainActivity : AppCompatActivity() {
         }, ContextCompat.getMainExecutor(this))
     }
 
-    private fun stopCamera() {
-        if (isFlashOn) {
-            camera?.cameraControl?.enableTorch(false)
-            isFlashOn = false
-            updateFlashButtonVisual()
-        }
-        cameraProvider?.unbindAll()
-        camera = null
-        scanning = false
-        updateScanButtonVisual()
-        detector.reset()
-    }
-
     private fun dp(value: Int) = (value * resources.displayMetrics.density).toInt()
 
     override fun onDestroy() {
@@ -583,5 +488,11 @@ class MainActivity : AppCompatActivity() {
         analyzerExecutor.shutdown()
         detector.close()
         super.onDestroy()
+    }
+
+    private companion object {
+        const val STATE_NUMBER = "state_number"
+        const val STATE_SCANNING = "state_scanning"
+        const val STATE_FLASH = "state_flash"
     }
 }

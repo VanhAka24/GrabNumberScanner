@@ -14,6 +14,9 @@ android {
         versionCode = 1
         versionName = "1.0"
 
+        // Keep only the 7 UI languages; library translations of other languages are dropped.
+        resourceConfigurations += listOf("vi", "en", "zh", "ru", "fr", "ko", "ja")
+
         ndk {
             abiFilters.addAll(listOf("arm64-v8a", "armeabi-v7a"))
         }
@@ -67,7 +70,6 @@ android {
 dependencies {
     implementation("androidx.core:core-ktx:1.15.0")
     implementation("androidx.appcompat:appcompat:1.7.0")
-    implementation("com.google.android.material:material:1.12.0")
     val cameraX = "1.4.1"
     implementation("androidx.camera:camera-camera2:$cameraX")
     implementation("androidx.camera:camera-lifecycle:$cameraX")
